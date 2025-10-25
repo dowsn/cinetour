@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { NextApiRequest, NextApiResponse } from 'next';
-import { createCSRFSecret } from '../../utils/auth';
+import { createCSRFSecret, validatePassword } from '../../utils/auth';
 import { createSerializedRegisterSessionTokenCookie } from '../../utils/cookies';
 import {
   createSession,
@@ -72,6 +72,18 @@ export default async function handler(
       if (!passwordMatches) {
         return res.status(401).json({
           errors: [{ message: 'Username or password does not match' }],
+        });
+      }
+
+      // Validate new password strength
+      const passwordValidation = validatePassword(req.body.newPassword);
+      if (!passwordValidation.valid) {
+        return res.status(400).json({
+          errors: [
+            {
+              message: passwordValidation.errors.join('. '),
+            },
+          ],
         });
       }
 

@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { NextApiRequest, NextApiResponse } from 'next';
-import { createCSRFSecret } from '../../utils/auth';
+import { createCSRFSecret, validatePassword } from '../../utils/auth';
 import { createSerializedRegisterSessionTokenCookie } from '../../utils/cookies';
 import {
   createProfile,
@@ -50,6 +50,18 @@ export default async function handler(
           {
             message:
               'Please, provide all required information. Is your self description only 100 characters long?',
+          },
+        ],
+      });
+    }
+
+    // Validate password strength
+    const passwordValidation = validatePassword(req.body.password);
+    if (!passwordValidation.valid) {
+      return res.status(400).json({
+        errors: [
+          {
+            message: passwordValidation.errors.join('. '),
           },
         ],
       });
